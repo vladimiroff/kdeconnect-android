@@ -134,7 +134,7 @@ public class LanLinkProvider extends BaseLinkProvider {
 
         InetAddress address = socket.getInetAddress();
 
-        if (!address.isSiteLocalAddress() && !address.isLinkLocalAddress()) {
+        if (!isAllowedIncomingAddress(address)) {
             Log.i("LanLinkProvider", "Discarding UDP packet from a non-local IP");
             return;
         }
@@ -205,13 +205,27 @@ public class LanLinkProvider extends BaseLinkProvider {
         return false;
     }
 
+    private boolean isAllowedIncomingAddress(InetAddress address) {
+        if (address.isSiteLocalAddress() || address.isLinkLocalAddress()) {
+            return true;
+        }
+
+        String ip = address.getHostAddress();
+        for (DeviceHost device : CustomDevicesActivity.getCustomDeviceList(context)) {
+            if (device.toString().equals(ip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     //I've received their broadcast and should connect to their TCP socket and send my identity.
     @WorkerThread
     private void udpPacketReceived(DatagramPacket packet) throws JSONException, IOException {
 
         final InetAddress address = packet.getAddress();
 
-        if (!address.isSiteLocalAddress() && !address.isLinkLocalAddress()) {
+        if (!isAllowedIncomingAddress(address)) {
             Log.i("LanLinkProvider", "Discarding UDP packet from a non-local IP");
             return;
         }
